@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>株式スクリーニングツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 600;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input, 
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .scan-button {
+            width: 100%;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 20px;
+        }
+
+        .scan-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .scan-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .results-panel {
+            background: white;
+            border-radius: 15px;
+            border: 1px solid #e1e5e9;
+            overflow: hidden;
+        }
+
+        .results-header {
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #27ae60;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #27ae60;
+            border-radius: 50%;
+        }
+
+        .status-dot.scanning {
+            background: #f39c12;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .results-count {
+            color: #7f8c8d;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .filter-tab.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            color: #2c3e50;
+            font-weight: 600;
+            border-bottom: 2px solid #e1e5e9;
+        }
+
+        .results-table td {
+            padding: 15px;
+            border-bottom: 1px solid #f1f2f6;
+        }
+
+        .results-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .symbol {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .company-name {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .golden-cross-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cross-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .cross-dot.daily { background: #27ae60; }
+        .cross-dot.weekly { background: #f39c12; }
+        .cross-dot.monthly { background: #e74c3c; }
+
+        .price {
+            font-weight: 600;
+            color: #27ae60;
+        }
+
+        .change {
+            font-weight: 500;
+        }
+
+        .change.positive { color: #27ae60; }
+        .change.negative { color: #e74c3c; }
+
+        .loading-placeholder {
+            text-align: center;
+            padding: 50px;
+            color: #7f8c8d;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .real-time-mode {
+            background: #e8f5e8;
+            border: 1px solid #27ae60;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .real-time-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .real-time-status {
+            font-size: 0.9rem;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 株式スクリーニングツール</h1>
+            <p>複数時間軸でのゴールデンクロス分析</p>
+        </div>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <h2 class="section-title">🔍 スキャン条件</h2>
+                
+                <div class="real-time-mode">
+                    <div class="real-time-toggle">
+                        <input type="checkbox" id="realTimeMode">
+                        <label for="realTimeMode">リアルタイム監視モード</label>
+                    </div>
+                    <div class="real-time-status" id="realTimeStatus">
+                        停止中 - チェックを入れると自動スキャンを開始
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="symbols">銘柄コード（カンマ区切り）:</label>
+                    <input type="text" id="symbols" value="AAPL,MCD,TSLA,GOOGL,MSFT,7203.T,6758.T">
+                </div>
+
+                <div class="form-group">
+                    <label for="market">マーケット:</label>
+                    <select id="market">
+                        <option value="all">全市場</option>
+                        <option value="us">米国株</option>
+                        <option value="jp">日本株</option>
+                        <option value="eu">欧州株</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>時間軸設定:</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="daily" checked>
+                            <label for="daily">日足</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="weekly" checked>
+                            <label for="weekly">週足</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="monthly" checked>
+                            <label for="monthly">月足</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="hourly">
+                            <label for="hourly">1時間足</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="ma-short">短期移動平均:</label>
+                    <select id="ma-short">
+                        <option value="25">25日</option>
+                        <option value="50" selected>50日</option>
+                        <option value="75">75日</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="ma-long">長期移動平均:</label>
+                    <select id="ma-long">
+                        <option value="100">100日</option>
+                        <option value="200" selected>200日</option>
+                        <option value="300">300日</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="volume-filter">最小出来高:</label>
+                    <input type="number" id="volume-filter" value="1000000">
+                </div>
+
+                <button class="scan-button" id="scanButton">🚀 スキャン開始</button>
+            </div>
+
+            <div class="results-panel">
+                <div class="results-header">
+                    <div class="status-bar">
+                        <div class="status-indicator">
+                            <div class="status-dot" id="statusDot"></div>
+                            <span id="statusText">待機中</span>
+                        </div>
+                        <div class="results-count" id="resultsCount">検出: 0件</div>
+                    </div>
+                    
+                    <div class="filter-tabs">
+                        <div class="filter-tab active" data-filter="all">全て</div>
+                        <div class="filter-tab" data-filter="complete">完全一致</div>
+                        <div class="filter-tab" data-filter="partial">部分一致</div>
+                        <div class="filter-tab" data-filter="highVolume">高ボリューム</div>
+                    </div>
+                </div>
+
+                <div class="loading-placeholder" id="loadingArea">
+                    <p>スキャンボタンを押して開始してください</p>
+                </div>
+
+                <table class="results-table" id="resultsTable" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>銘柄</th>
+                            <th>ゴールデンクロス</th>
+                            <th>現在価格</th>
+                            <th>変動率</th>
+                            <th>出来高</th>
+                            <th>セクター</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // アプリケーション状態
+        let appState = {
+            isScanning: false,
+            realTimeMode: false,
+            realTimeInterval: null,
+            results: [],
+            activeFilter: 'all'
+        };
+
+        // DOM要素の取得
+        const elements = {
+            scanButton: document.getElementById('scanButton'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            resultsCount: document.getElementById('resultsCount'),
+            loadingArea: document.getElementById('loadingArea'),
+            resultsTable: document.getElementById('resultsTable'),
+            resultsBody: document.getElementById('resultsBody'),
+            realTimeMode: document.getElementById('realTimeMode'),
+            realTimeStatus: document.getElementById('realTimeStatus'),
+            symbols: document.getElementById('symbols'),
+            filterTabs: document.querySelectorAll('.filter-tab')
+        };
+
+        // モックデータ生成
+        function generateMockData() {
+            const stockPool = [
+                { symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology' },
+                { symbol: 'MCD', name: "McDonald's Corp", sector: 'Consumer Discretionary' },
+                { symbol: 'TSLA', name: 'Tesla Inc.', sector: 'Automotive' },
+                { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'Technology' },
+                { symbol: 'MSFT', name: 'Microsoft Corp.', sector: 'Technology' },
+                { symbol: '7203.T', name: 'トヨタ自動車', sector: 'Automotive' },
+                { symbol: '6758.T', name: 'ソニーグループ', sector: 'Technology' },
+                { symbol: 'NVDA', name: 'NVIDIA Corp.', sector: 'Technology' },
+                { symbol: 'AMZN', name: 'Amazon.com Inc.', sector: 'Consumer Discretionary' }
+            ];
+
+            return stockPool.map(stock => ({
+                ...stock,
+                price: (Math.random() * 500 + 50).toFixed(2),
+                change: (Math.random() * 10 - 5).toFixed(1),
+                volume: (Math.random() * 50 + 1).toFixed(1) + 'M',
+                goldenCross: {
+                    daily: Math.random() > 0.3,
+                    weekly: Math.random() > 0.5,
+                    monthly: Math.random() > 0.7
+                }
+            }));
+        }
+
+        // 実際の株価データ取得（yfinanceのシミュレーション）
+        async function fetchStockData(symbols) {
+            // 実際の実装では、ここでyfinanceやAPIを呼び出し
+            console.log('Fetching data for:', symbols);
+            
+            // シミュレーション用の遅延
+            await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 2000));
+            
+            return generateMockData();
+        }
+
+        // ゴールデンクロス計算（シミュレーション）
+        function calculateGoldenCross(stockData, shortMA, longMA) {
+            // 実際の実装では、移動平均線を計算してゴールデンクロスを判定
+            console.log(`Calculating Golden Cross: ${shortMA}MA vs ${longMA}MA`);
+            return stockData;
+        }
+
+        // 結果のフィルタリング
+        function filterResults(results, filter) {
+            switch(filter) {
+                case 'complete':
+                    return results.filter(r => r.goldenCross.daily && r.goldenCross.weekly && r.goldenCross.monthly);
+                case 'partial':
+                    return results.filter(r => r.goldenCross.daily || r.goldenCross.weekly || r.goldenCross.monthly);
+                case 'highVolume':
+                    return results.filter(r => parseFloat(r.volume.replace('M', '')) > 10);
+                default:
+                    return results;
+            }
+        }
+
+        // 結果テーブルの更新
+        function updateResultsTable() {
+            const filteredResults = filterResults(appState.results, appState.activeFilter);
+            
+            elements.resultsCount.textContent = `検出: ${filteredResults.length}件`;
+            
+            if (filteredResults.length === 0) {
+                elements.loadingArea.style.display = 'block';
+                elements.resultsTable.style.display = 'none';
+                elements.loadingArea.innerHTML = '<p>条件に合致する銘柄が見つかりませんでした</p>';
+                return;
+            }
+
+            elements.loadingArea.style.display = 'none';
+            elements.resultsTable.style.display = 'table';
+            
+            elements.resultsBody.innerHTML = filteredResults.map(result => `
+                <tr>
+                    <td>
+                        <div class="symbol">${result.symbol}</div>
+                        <div class="company-name">${result.name}</div>
+                    </td>
+                    <td>
+                        <div class="golden-cross-indicator">
+                            ${result.goldenCross.daily ? '<div class="cross-dot daily" title="日足"></div>' : ''}
+                            ${result.goldenCross.weekly ? '<div class="cross-dot weekly" title="週足"></div>' : ''}
+                            ${result.goldenCross.monthly ? '<div class="cross-dot monthly" title="月足"></div>' : ''}
+                            <span>${getGoldenCrossText(result.goldenCross)}</span>
+                        </div>
+                    </td>
+                    <td class="price">$${result.price}</td>
+                    <td class="change ${parseFloat(result.change) >= 0 ? 'positive' : 'negative'}">
+                        ${parseFloat(result.change) >= 0 ? '+' : ''}${result.change}%
+                    </td>
+                    <td>${result.volume}</td>
+                    <td>${result.sector}</td>
+                </tr>
+            `).join('');
+        }
+
+        // ゴールデンクロス状況のテキスト生成
+        function getGoldenCrossText(goldenCross) {
+            const active = [];
+            if (goldenCross.daily) active.push('日足');
+            if (goldenCross.weekly) active.push('週足');
+            if (goldenCross.monthly) active.push('月足');
+            
+            if (active.length === 3) return '全時間軸';
+            if (active.length === 0) return 'なし';
+            return active.join('・');
+        }
+
+        // UIの状態更新
+        function updateUIState(scanning) {
+            appState.isScanning = scanning;
+            
+            elements.scanButton.disabled = scanning;
+            elements.scanButton.textContent = scanning ? '🔄 スキャン中...' : '🚀 スキャン開始';
+            
+            elements.statusDot.className = scanning ? 'status-dot scanning' : 'status-dot';
+            elements.statusText.textContent = scanning ? 'スキャン中...' : 
+                                              appState.results.length > 0 ? '完了' : '待機中';
+            
+            if (scanning) {
+                elements.loadingArea.style.display = 'block';
+                elements.resultsTable.style.display = 'none';
+                elements.loadingArea.innerHTML = `
+                    <div class="loading-spinner"></div>
+                    <p>銘柄をスキャンしています...</p>
+                `;
+            }
+        }
+
+        // スキャン実行
+        async function performScan() {
+            if (appState.isScanning) return;
+            
+            updateUIState(true);
+            
+            try {
+                const symbols = elements.symbols.value.split(',').map(s => s.trim());
+                const shortMA = document.getElementById('ma-short').value;
+                const longMA = document.getElementById('ma-long').value;
+                
+                // データ取得とゴールデンクロス計算
+                let stockData = await fetchStockData(symbols);
+                stockData = calculateGoldenCross(stockData, shortMA, longMA);
+                
+                appState.results = stockData;
+                updateResultsTable();
+                
+            } catch (error) {
+                console.error('Scan error:', error);
+                elements.loadingArea.innerHTML = '<p>❌ エラーが発生しました。再試行してください。</p>';
+            } finally {
+                updateUIState(false);
+            }
+        }
+
+        // リアルタイムモードの切り替え
+        function toggleRealTimeMode() {
+            const enabled = elements.realTimeMode.checked;
+            appState.realTimeMode = enabled;
+            
+            if (enabled) {
+                elements.realTimeStatus.textContent = '動作中 - 5分ごとに自動スキャン';
+                appState.realTimeInterval = setInterval(performScan, 5 * 60 * 1000); // 5分間隔
+                performScan(); // 即座に1回実行
+            } else {
+                elements.realTimeStatus.textContent = '停止中 - チェックを入れると自動スキャンを開始';
+                if (appState.realTimeInterval) {
+                    clearInterval(appState.realTimeInterval);
+                    appState.realTimeInterval = null;
+                }
+            }
+        }
+
+        // イベントリスナーの設定
+        elements.scanButton.addEventListener('click', performScan);
+        elements.realTimeMode.addEventListener('change', toggleRealTimeMode);
+
+        // フィルタータブの設定
+        elements.filterTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                elements.filterTabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                appState.activeFilter = this.dataset.filter;
+                updateResultsTable();
+            });
+        });
+
+        // 初期化
+        console.log('株式スクリーニングツール初期化完了');
+        console.log('実際の使用時は、yfinanceなどのライブラリと連携してください');
+    </script>
+</body>
+</html>
